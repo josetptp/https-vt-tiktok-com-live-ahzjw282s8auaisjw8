@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LiveGate - @josexglazer</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg-color: #05000a;
+            --bg-gradient: linear-gradient(180deg, #05000a 0%, #110322 40%, #1c053a 100%);
+            --text-main: #f8fafc;
+            --text-muted: #a1a1aa;
+            --purple-light: #d8b4fe;
+            --purple-main: #a855f7;
+            --purple-dark: #6b21a8;
+            --purple-glow: rgba(168, 85, 247, 0.4);
+            --green: #10b981;
+            --border-color: rgba(168, 85, 247, 0.2);
+            --card-bg: rgba(20, 5, 35, 0.7);
+            --admin-bg: rgba(15, 3, 25, 0.95);
+            --admin-input-bg: rgba(0, 0, 0, 0.6);
+            --tab-bg: rgba(40, 10, 60, 0.5);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            background-image: var(--bg-gradient);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start; 
+            padding-top: 20px;
+            padding-bottom: 20px;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        body.loading-active { overflow: hidden; }
+
+        /* --- BACKGROUND & PARTIKEL --- */
+        .itachi-bg { position: fixed; top: 0; left: 0; width: 100%; height: 100vh; pointer-events: none; z-index: 0; overflow: hidden; transform: translateZ(0); }
+        .purple-moon { position: absolute; top: 10%; left: 50%; transform: translateX(-50%); width: 300px; height: 300px; background: radial-gradient(circle, #a855f7 0%, #4c1d95 40%, transparent 70%); border-radius: 50%; opacity: 0.3; box-shadow: 0 0 100px rgba(168, 85, 247, 0.4); }
+        .purple-moon::after { content: ''; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 80%; height: 80%; border-radius: 50%; border: 2px solid rgba(0,0,0,0.5); box-shadow: inset 0 0 20px rgba(0,0,0,0.8); }
+        .feather-container { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; overflow: hidden; }
+        .feather { position: absolute; top: -20px; background-color: #2e1065; border-radius: 50% 0 50% 0; border: 1px solid rgba(168, 85, 247, 0.5); opacity: 0.8; will-change: transform; animation: fall linear infinite; }
+        @keyframes fall { 0% { transform: translateY(0) rotate(0deg) translateX(0); } 100% { transform: translateY(105vh) rotate(360deg) translateX(50px); } }
+
+        .app-container { position: relative; z-index: 1; width: 100%; max-width: 420px; padding: 0 20px 40px; display: flex; flex-direction: column; align-items: center; transition: filter 0.3s ease; transform: translateZ(0); }
+        .app-container.blurred { filter: blur(8px); pointer-events: none; }
+
+        /* --- UI UTAMA --- */
+        .top-bar { width: 100%; display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; margin-top: 10px; }
+        .online-status { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--green); font-weight: 600; }
+        .dot { width: 8px; height: 8px; border-radius: 50%; background-color: var(--green); box-shadow: 0 0 8px var(--green); }
+        .follow-btn { background-color: var(--purple-main); border: none; color: #fff; padding: 8px 16px; border-radius: 20px; font-size: 14px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 0 15px var(--purple-glow); transition: transform 0.1s; }
+        .follow-btn:active { transform: scale(0.95); }
+        .play-wrapper { position: relative; width: 100px; height: 100px; display: flex; justify-content: center; align-items: center; margin-bottom: 20px; }
+        .play-ring { position: absolute; width: 100%; height: 100%; border-radius: 50%; border: 2px solid rgba(168, 85, 247, 0.4); box-shadow: 0 0 25px rgba(168, 85, 247, 0.3); animation: pulse 2s infinite alternate; will-change: transform; }
+        @keyframes pulse { 0% { transform: scale(1); opacity: 0.8; } 100% { transform: scale(1.05); opacity: 1; } }
+        .play-btn { width: 70px; height: 70px; border-radius: 20px; background: linear-gradient(135deg, #c084fc 0%, #7e22ce 100%); display: flex; justify-content: center; align-items: center; font-size: 24px; color: #fff; box-shadow: 0 10px 25px rgba(168, 85, 247, 0.5); }
+        .live-badge { border: 1px solid var(--purple-main); background-color: rgba(168, 85, 247, 0.15); color: var(--purple-light); padding: 4px 12px; border-radius: 20px; font-size: 11px; font-weight: 700; letter-spacing: 1px; display: flex; align-items: center; gap: 6px; margin-bottom: 20px; }
+        .live-badge .dot { width: 6px; height: 6px; background-color: var(--purple-main); box-shadow: 0 0 6px var(--purple-main); animation: blink 1.5s infinite; }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+        .title-container { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 8px; }
+        .title { font-size: 38px; font-weight: 800; text-align: center; color: #fff; text-shadow: 0 2px 10px rgba(168, 85, 247, 0.5); line-height: 1; }
+        .title span { background: linear-gradient(90deg, #d8b4fe, #a855f7); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .tiktok-pro-badge { background: linear-gradient(90deg, #a855f7, #d946ef); color: white; font-size: 10px; font-weight: 800; padding: 4px 8px; border-radius: 6px; letter-spacing: 0.5px; box-shadow: 0 0 10px rgba(217, 70, 239, 0.5); text-transform: uppercase; }
+        .subtitle { color: var(--text-muted); font-size: 14px; margin-bottom: 30px; text-align: center; }
+        .join-btn { width: 100%; padding: 16px; border-radius: 25px; border: 1px solid rgba(255, 255, 255, 0.1); background: linear-gradient(90deg, #6b21a8 0%, #9333ea 50%, #a855f7 100%); color: white; font-size: 16px; font-weight: 800; letter-spacing: 1px; cursor: pointer; box-shadow: 0 8px 25px rgba(168, 85, 247, 0.4); transition: transform 0.1s ease, background 0.3s ease; margin-bottom: 15px; display: flex; justify-content: center; align-items: center; gap: 8px; will-change: transform; }
+        .join-btn:active:not(.joined) { transform: scale(0.96); }
+        .join-btn.joined { background: linear-gradient(90deg, #065f46 0%, #10b981 50%, #34d399 100%); color: #fff; cursor: default; box-shadow: 0 0 20px rgba(16, 185, 129, 0.5); }
+        .ready-status { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-muted); margin-bottom: 25px; }
+        .ready-status.joined { color: #a7f3d0; }
+        .ready-status .dot { background-color: var(--text-muted); box-shadow: none;}
+        .ready-status.joined .dot { background-color: var(--green); box-shadow: 0 0 8px var(--green); }
+        .player-notification { width: 100%; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 16px; padding: 15px; display: flex; align-items: center; gap: 15px; margin-bottom: 20px; display: none; }
+        .player-notification.show { display: flex; }
+        .player-avatar { width: 45px; height: 45px; border-radius: 50%; background: linear-gradient(135deg, #a855f7, #6b21a8); display: flex; justify-content: center; align-items: center; font-size: 18px; font-weight: 700; color: white; }
+        .player-info h4 { font-size: 15px; font-weight: 700; margin-bottom: 4px; color: white; }
+        .player-info p { font-size: 12px; color: #a7f3d0; line-height: 1.3; }
+        .player-info .place-id { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+        .pills-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-bottom: 20px; width: 100%; }
+        .pill { background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border-color); padding: 8px 14px; border-radius: 20px; font-size: 12px; font-weight: 500; display: flex; align-items: center; gap: 6px; }
+        .pill.live-pill { border-color: rgba(168, 85, 247, 0.5); background: rgba(168, 85, 247, 0.1); color: var(--purple-light); }
+        .bottom-card { width: 100%; background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 15px; }
+        .bottom-card-header { display: flex; justify-content: space-between; align-items: center; }
+        .bottom-card-title { font-size: 15px; font-weight: 600; }
+        .bottom-card-title span { color: var(--purple-light); }
+        .tp-all-btn { background: linear-gradient(90deg, #6b21a8 0%, #a855f7 100%); border: none; padding: 8px 16px; border-radius: 12px; color: white; font-weight: 700; font-size: 12px; cursor: pointer; display: none; }
+        .radar-box { border: 1px dashed rgba(168, 85, 247, 0.3); border-radius: 16px; padding: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 15px; position: relative; background: rgba(0,0,0,0.3); }
+        .radar-spinner { width: 60px; height: 60px; border-radius: 50%; border: 1px solid rgba(168, 85, 247, 0.2); position: relative; display: flex; justify-content: center; align-items: center; }
+        .radar-spinner::before { content: ''; position: absolute; width: 100%; height: 100%; border-radius: 50%; border-top: 2px solid var(--purple-main); animation: spin 2s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .radar-text { color: var(--text-muted); font-size: 13px; }
+        .user-list { width: 100%; display: none; flex-direction: column; gap: 10px; }
+        .user-card { display: flex; justify-content: space-between; align-items: center; background: rgba(255, 255, 255, 0.05); padding: 10px 12px; border-radius: 16px; border: 1px solid rgba(168, 85, 247, 0.15); }
+        .user-card-left { display: flex; align-items: center; gap: 12px; }
+        .user-avatar-small { width: 35px; height: 35px; border-radius: 50%; background: linear-gradient(135deg, #a855f7, #6b21a8); display: flex; justify-content: center; align-items: center; font-weight: 700; font-size: 14px; color: white; }
+        .user-name { font-size: 14px; font-weight: 700; color: white; }
+        .user-card-right { display: flex; align-items: center; gap: 8px; }
+        .badge-target { background: rgba(16, 185, 129, 0.15); color: #34d399; padding: 4px 8px; border-radius: 12px; font-size: 10px; font-weight: 800; display: flex; align-items: center; gap: 5px; }
+        .badge-target::before { content: ''; width: 6px; height: 6px; background: #34d399; border-radius: 50%; }
+        .btn-tp-small { border: 1px solid rgba(168, 85, 247, 0.5); background: transparent; color: var(--purple-light); padding: 6px 14px; border-radius: 20px; font-weight: 700; font-size: 12px; cursor: pointer; transition: all 0.2s; }
+        .btn-tp-small:hover { background: var(--purple-main); color: white; }
+        .powered-by { margin-top: 20px; display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 20px; border: 1px solid var(--border-color); background: rgba(255,255,255,0.03); color: var(--text-muted); font-size: 13px; text-decoration: none; }
+
+        /* --- TOAST & LOADING --- */
+        .toast-container { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); z-index: 3000; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
+        .toast { background: rgba(20, 5, 35, 0.95); border: 1px solid var(--border-color); color: white; padding: 12px 20px; border-radius: 25px; font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 10px; opacity: 0; transform: translateY(20px); transition: all 0.3s ease; will-change: transform, opacity; }
+        .toast.show { opacity: 1; transform: translateY(0); }
+        .toast i { font-size: 16px; }
+        .toast.success { border-color: rgba(16, 185, 129, 0.4); }
+        .toast.success i { color: var(--green); }
+        .toast.info { border-color: rgba(168, 85, 247, 0.4); }
+        .toast.info i { color: var(--purple-light); }
+        .toast.error { border-color: rgba(168, 85, 247, 0.6); }
+        .toast.error i { color: var(--purple-main); }
+        .loading-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(5, 0, 10, 0.95); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 2000; opacity: 0; pointer-events: none; transition: opacity 0.2s ease; will-change: opacity; }
+        .loading-overlay.show { opacity: 1; pointer-events: all; }
+        .loader-circle { position: relative; width: 200px; height: 200px; border-radius: 50%; display: flex; justify-content: center; align-items: center; margin-bottom: 30px; }
+        .loader-circle svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; transform: rotate(-90deg); will-change: transform; }
+        .loader-circle circle { fill: none; stroke-width: 6; stroke-linecap: round; stroke-dasharray: 565; stroke-dashoffset: 565; transition: stroke-dashoffset 0.1s linear; will-change: stroke-dashoffset; }
+        .loader-circle .bg { stroke: rgba(255,255,255,0.1); stroke-dashoffset: 0; }
+        .loader-circle .progress { stroke: url(#gradient); }
+        .loader-text { font-size: 48px; font-weight: 800; color: white; z-index: 1; }
+        .loader-title { font-size: 24px; font-weight: 800; background: linear-gradient(90deg, #a855f7, #d8b4fe); -webkit-background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: 2px; margin-bottom: 20px; }
+        .loader-user-pill { display: flex; align-items: center; gap: 10px; background: rgba(255, 255, 255, 0.05); padding: 8px 16px 8px 8px; border-radius: 30px; border: 1px solid rgba(168, 85, 247, 0.3); margin-bottom: 15px; }
+        .loader-user-pill .avatar { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, #a855f7, #6b21a8); display: flex; justify-content: center; align-items: center; font-weight: bold; font-size: 14px; color: white; }
+        .loader-user-pill .username { font-weight: 600; font-size: 16px; color: white; }
+        .loader-status { color: var(--purple-light); font-size: 14px; font-weight: 500; }
+
+        /* --- MODAL & ADMIN PANEL --- */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(5, 0, 10, 0.85); display: flex; justify-content: center; align-items: center; z-index: 999; opacity: 1; transition: opacity 0.2s ease; padding: 15px; }
+        .modal-overlay.hidden { opacity: 0; pointer-events: none; }
+        
+        .admin-panel { background-color: var(--admin-bg); width: 100%; max-width: 400px; max-height: 90vh; border-radius: 24px; padding: 24px; display: flex; flex-direction: column; gap: 15px; box-shadow: 0 10px 40px rgba(168, 85, 247, 0.2); border: 1px solid rgba(168, 85, 247, 0.2); overflow-y: auto; position: relative; }
+        .admin-panel::-webkit-scrollbar { display: none; }
+
+        .admin-header { display: flex; justify-content: space-between; align-items: flex-start; }
+        .admin-title-area h2 { font-size: 20px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+        .admin-badge { background: linear-gradient(90deg, #a855f7, #6b21a8); color: #fff; font-size: 9px; font-weight: 800; padding: 3px 8px; border-radius: 6px; }
+        .admin-subtitle { color: var(--text-muted); font-size: 12px; margin-top: 4px; }
+        .db-badge { display: inline-block; border: 1px solid #a855f7; color: #a855f7; padding: 3px 10px; border-radius: 12px; font-size: 11px; margin-top: 8px; background: rgba(168, 85, 247, 0.1); }
+        .close-admin-btn { background: rgba(255,255,255,0.1); border: none; color: var(--text-main); width: 28px; height: 28px; border-radius: 50%; display: flex; justify-content: center; align-items: center; cursor: pointer; }
+
+        .tabs { display: flex; background: var(--tab-bg); border-radius: 12px; padding: 4px; border: 1px solid rgba(255,255,255,0.05); overflow-x: auto; white-space: nowrap; scrollbar-width: none; -ms-overflow-style: none; gap: 4px; margin-bottom: 5px; }
+        .tabs::-webkit-scrollbar { display: none; }
+        
+        .tab { flex: 1; min-width: 80px; padding: 10px 12px; text-align: center; font-size: 12px; font-weight: 600; color: var(--text-muted); border-radius: 8px; cursor: pointer; transition: all 0.2s ease; }
+        .tab.active { background: linear-gradient(90deg, #a855f7, #6b21a8); color: white; }
+
+        .tab-content { display: none; flex-direction: column; gap: 15px; margin-top: 5px; }
+        .tab-content.active { display: flex; }
+
+        .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+        .stat-card { background: var(--admin-input-bg); border: 1px solid rgba(255,255,255,0.05); border-radius: 12px; padding: 12px; text-align: center; }
+        .stat-val { font-size: 20px; font-weight: 700; color: var(--purple-light); margin-bottom: 4px; }
+        .stat-label { font-size: 9px; font-weight: 700; color: var(--text-muted); }
+        .section-title { font-size: 11px; font-weight: 700; color: var(--text-muted); margin-bottom: 5px; }
+        
+        .admin-log-box { background: var(--admin-input-bg); border: 1px solid rgba(255,255,255,0.05); border-radius: 12px; padding: 12px; height: 100px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+        .admin-log-box::-webkit-scrollbar { width: 4px; }
+        .admin-log-box::-webkit-scrollbar-thumb { background: var(--purple-main); border-radius: 4px; }
+        .log-item { font-size: 12px; color: #a7f3d0; background: rgba(16, 185, 129, 0.1); padding: 4px 8px; border-radius: 6px; }
+
+        .server-active-box { background: var(--admin-input-bg); border: 1px solid rgba(255,255,255,0.05); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+        .server-active-box span { font-size: 12px; color: var(--text-muted); }
+        .server-active-box .active-link { font-size: 12px; color: var(--purple-light); word-break: break-all; }
+
+        .toggle-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; }
+        .toggle-text h4 { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+        .toggle-text p { font-size: 11px; color: var(--text-muted); }
+        .switch { position: relative; display: inline-block; width: 40px; height: 22px; flex-shrink: 0;}
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #3f3f46; transition: .4s; border-radius: 22px; }
+        .slider:before { position: absolute; content: ""; height: 16px; width: 16px; left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%; }
+        input:checked + .slider { background-color: var(--purple-main); }
+        input:checked + .slider:before { transform: translateX(18px); }
+
+        .input-group { display: flex; gap: 8px; }
+        .admin-input { flex: 1; background: var(--admin-input-bg); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; padding: 12px; color: white; font-size: 12px; outline: none; }
+        .admin-input:focus { border-color: var(--purple-main); }
+        .admin-btn { background: linear-gradient(135deg, #a855f7 0%, #6b21a8 100%); border: none; border-radius: 10px; padding: 0 16px; color: #fff; font-weight: 700; font-size: 12px; cursor: pointer; white-space: nowrap; }
+        .force-tp-btn { background: linear-gradient(135deg, #6b21a8 0%, #a855f7 100%); border: none; border-radius: 10px; padding: 12px; color: #fff; font-weight: 800; font-size: 14px; cursor: pointer; width: 100%; margin-top: 10px; display: flex; justify-content: center; gap: 8px; }
+        .logout-btn { color: var(--purple-light); font-size: 13px; font-weight: 600; text-decoration: none; margin-top: 10px; cursor: pointer; }
+
+        .modal-content { background-color: var(--admin-bg); width: 100%; max-width: 320px; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 16px; border: 1px solid rgba(168, 85, 247, 0.2); box-shadow: 0 10px 40px rgba(0,0,0,0.8); }
+        .modal-title { font-size: 20px; font-weight: 700; text-align: center; }
+        .modal-input { width: 100%; background: var(--admin-input-bg); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; padding: 14px; color: white; font-size: 14px; text-align: center; outline: none; }
+        .modal-error { color: #f87171; font-size: 13px; text-align: center; display: none; }
+        .modal-btn { width: 100%; padding: 14px; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; border: none; }
+        .btn-save { background: linear-gradient(90deg, #a855f7 0%, #6b21a8 100%); color: white; }
+        .btn-close { background: rgba(255,255,255,0.1); color: white; }
+
+        .radar-mini { background: var(--admin-input-bg); border: 1px solid rgba(255,255,255,0.05); border-radius: 12px; padding: 30px 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; }
+        .radar-mini .progress-bar { width: 80%; height: 2px; background: var(--purple-main); position: absolute; bottom: 20px; border-radius: 2px; }
+    </style>
+</head>
+<body>
+
+    <div class="itachi-bg">
+        <div class="purple-moon"></div>
+    </div>
+    
+    <div class="feather-container" id="featherContainer"></div>
+
+    <div class="app-container" id="mainContent">
+        <div class="top-bar">
+            <div class="online-status">
+                <span class="dot"></span> Online
+            </div>
+            <button class="follow-btn" id="openModalBtn">
+                <i class="fas fa-star"></i> Follow
+            </button>
+        </div>
+
+        <div class="play-wrapper">
+            <div class="play-ring"></div>
+            <div class="play-btn">
+                <i class="fas fa-play"></i>
+            </div>
+        </div>
+
+        <div class="live-badge">
+            <span class="dot"></span> LIVE
+        </div>
+
+        <div class="title-container">
+            <h1 class="title">Live<span>Gate</span></h1>
+            <div class="tiktok-pro-badge">TikTok Pro</div>
+        </div>
+        
+        <p class="subtitle">Satu ketukan untuk masuk ke server.</p>
+
+        <button class="join-btn" id="joinBtn">JOIN NOW</button>
+
+        <div class="ready-status" id="readyStatus">
+            <span class="dot"></span> <span id="statusText">Menunggu server diatur</span>
+        </div>
+
+        <div class="player-notification" id="playerNotif">
+            <div class="player-avatar" id="notifAvatar">9</div>
+            <div class="player-info">
+                <h4 id="notifName">User_9FRI</h4>
+                <p>Player siap ditarget · menunggu host TP</p>
+                <div class="place-id">Place ID 96342491571673</div>
+            </div>
+        </div>
+
+        <div class="pills-grid">
+            <div class="pill live-pill">
+                <i class="fas fa-signal"></i> LIVE <span id="timer">01:13</span>
+            </div>
+            <div class="pill">Ping 63 ms</div>
+            <div class="pill">Server Menunggu</div>
+            <div class="pill">Place ID 96342491571673</div>
+        </div>
+
+        <div class="bottom-card">
+            <div class="bottom-card-header">
+                <div class="bottom-card-title">Online <span id="onlineCount">0</span></div>
+                <button class="tp-all-btn" id="tpAllMain">TP SEMUA</button>
+            </div>
+            
+            <div class="radar-box" id="radarBox">
+                <div class="radar-spinner" id="radarSpinner"></div>
+                <div class="radar-text" id="radarText">Menunggu player join...</div>
+                
+                <div class="user-list" id="userList">
+                </div>
+            </div>
+        </div>
+
+        <a href="#" class="powered-by">
+            <i class="fas fa-network-wired"></i> Powered by Netlify
+        </a>
+    </div>
+
+    <div class="toast-container" id="toastContainer"></div>
+
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loader-circle">
+            <svg>
+                <defs>
+                    <linearGradient id="gradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#a855f7" />
+                        <stop offset="100%" stop-color="#6b21a8" />
+                    </linearGradient>
+                </defs>
+                <circle class="bg" cx="100" cy="100" r="90"></circle>
+                <circle class="progress" cx="100" cy="100" r="90" id="progressCircle"></circle>
+            </svg>
+            <div class="loader-text" id="loaderText">0%</div>
+        </div>
+        
+        <div class="loader-title">PLAYER JOIN</div>
+        
+        <div class="loader-user-pill">
+            <div class="avatar" id="loaderAvatar">9</div>
+            <div class="username" id="loaderName">User_9FRI</div>
+        </div>
+        
+        <div class="loader-status" id="loaderStatus">Menandai target</div>
+    </div>
+
+    <div class="modal-overlay hidden" id="keyModal">
+        <div class="modal-content">
+            <div class="modal-title">🔑 Masukkan Key</div>
+            <input type="text" class="modal-input" id="keyInput" placeholder="Key" autocomplete="off">
+            <div class="modal-error" id="errorText">Key salah, coba lagi.</div>
+            <button class="modal-btn btn-save" id="saveBtn">Simpan</button>
+            <button class="modal-btn btn-close" id="closeBtn">Tutup</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay hidden" id="adminModal">
+        <div class="admin-panel">
+            <div class="admin-header">
+                <div class="admin-title-area">
+                    <h2>Admin Panel <span class="admin-badge">ADMIN</span></h2>
+                    <div class="admin-subtitle">Terhubung ke database</div>
+                    <div class="db-badge">JOSEXGLAZERTOTOP</div>
+                </div>
+                <button class="close-admin-btn" id="closeAdminBtn"><i class="fas fa-times"></i></button>
+            </div>
+
+            <div class="tabs">
+                <div class="tab active" data-tab="tp">Kontrol</div>
+                <div class="tab" data-tab="link">Link Game</div>
+                <div class="tab" data-tab="job">Job ID</div>
+                <div class="tab" data-tab="pengaturan">Pengaturan</div>
+            </div>
+
+            <div class="tab-content active" id="tab-tp">
+                <div class="stats-grid">
+                    <div class="stat-card"><div class="stat-val">0</div><div class="stat-label">ONLINE</div></div>
+                    <div class="stat-card"><div class="stat-val">0</div><div class="stat-label">PENGUNJUNG</div></div>
+                    <div class="stat-card"><div class="stat-val">0</div><div class="stat-label">DIBLOKIR</div></div>
+                </div>
+                <div>
+                    <div class="section-title">SERVER TUJUAN AKTIF</div>
+                    <div class="server-active-box">
+                        <span>Belum diatur</span>
+                        <div class="active-link" id="adminActiveLink">Belum diatur</div>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="section-title">LOG PLAYER JOIN</div>
+                    <div class="admin-log-box" id="adminLogContainer">
+                        <div style="font-size: 11px; color: #71717a; text-align: center;">Menunggu ada yang join...</div>
+                    </div>
+                </div>
+                
+                <button class="force-tp-btn" id="forceTpBtn">
+                    <i class="fas fa-bolt"></i> TP PAKSA SEMUA PLAYER
+                </button>
+
+                <div class="toggle-row">
+                    <div class="toggle-text">
+                        <h4>Auto TP</h4>
+                        <p>Player baru join langsung dipindahkan<br>(panel harus terbuka)</p>
+                    </div>
+                    <label class="switch"><input type="checkbox"><span class="slider"></span></label>
+                </div>
+                <div class="radar-mini">
+                    <div class="section-title" style="position: absolute; top: 12px; left: 12px;">ONLINE · 1 MENIT TERAKHIR</div>
+                    <div class="progress-bar"></div>
+                </div>
+            </div>
+
+            <div class="tab-content" id="tab-link">
+                <h3 style="font-size: 16px;">Link Game</h3>
+                <p style="font-size: 12px; color: var(--text-muted); margin-top: -10px; margin-bottom: 10px;">Tempel link game atau link share server Roblox.</p>
+                <div class="section-title">LINK GAME</div>
+                <div class="input-group">
+                    <input type="text" class="admin-input" id="linkGameInput" placeholder="https://www.roblox.com/...">
+                    <button class="admin-btn" id="saveLinkBtn">Simpan</button>
+                </div>
+            </div>
+
+            <div class="tab-content" id="tab-job">
+                <h3 style="font-size: 16px;">Job ID & Place ID</h3>
+                <p style="font-size: 12px; color: var(--text-muted); margin-top: -10px; margin-bottom: 10px;">Masukkan Job ID, sistem akan otomatis membuat Link Server yang siap digunakan.</p>
+                
+                <div class="section-title">PLACE ID</div>
+                <input type="text" class="admin-input" id="placeIdInput" value="96342491571673" readonly>
+                
+                <div class="section-title" style="margin-top: 10px;">JOB ID</div>
+                <input type="text" class="admin-input" id="jobIdInput" placeholder="XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX">
+                <div class="modal-error" id="jobError" style="text-align: left; font-size: 11px;">Job ID wajib diisi</div>
+                
+                <div class="input-group" style="margin-top: 10px;">
+                    <button class="admin-btn" style="flex: 1; padding: 12px;" id="saveJobBtn">Simpan & Buat Link</button>
+                </div>
+
+                <div class="section-title" style="margin-top: 10px;">LINK SERVER OTOMATIS</div>
+                <div class="server-active-box" style="background: rgba(0,0,0,0.3);">
+                    <div class="active-link" id="generatedLinkDisplay" style="font-size: 11px; color: var(--purple-light); word-break: break-all; display: none;"></div>
+                    <span id="noLinkText" style="font-size: 11px; color: var(--text-muted);">Belum ada link yang dibuat.</span>
+                </div>
+            </div>
+
+            <div class="tab-content" id="tab-pengaturan">
+                <div class="toggle-row">
+                    <div class="toggle-text"><h4>Suara notifikasi</h4><p>Bunyi & getar saat user join</p></div>
+                    <label class="switch"><input type="checkbox" checked><span class="slider"></span></label>
+                </div>
+                <div class="section-title">LINK UNTUK VISITOR</div>
+                <div class="input-group">
+                    <input type="text" class="admin-input" id="visitorLinkInput" value="https://vt-tiktok-com-live-zhakdiwisk.netlify.app/?r=7bea2b61ef" readonly>
+                    <button class="admin-btn" id="copyVisitorLinkBtn" style="background: linear-gradient(135deg, #a855f7 0%, #6b21a8 100%); color: #fff;">Salin</button>
+                </div>
+                <div class="server-active-box" style="margin-top: 10px;">
+                    <div class="toggle-row" style="padding-top: 0;">
+                        <div class="toggle-text"><h4>Terima join</h4><p>Matikan untuk menutup room</p></div>
+                        <label class="switch"><input type="checkbox" checked><span class="slider"></span></label>
+                    </div>
+                    <div class="section-title" style="margin-top: 10px;">PENGUMUMAN KE VISITOR</div>
+                    <div class="input-group">
+                        <input type="text" class="admin-input" placeholder="Contoh: Live mulai 5 menit lagi">
+                        <button class="admin-btn" style="background: linear-gradient(135deg, #a855f7 0%, #6b21a8 100%);">Kirim</button>
+                    </div>
+                </div>
+            </div>
+
+            <a class="logout-btn" id="logoutBtn">Keluar dari Follow</a>
+        </div>
+    </div>
+
+    <script>
+        const DEFAULT_TARGET_SERVER = "roblox://experiences/start?placeId=96342491571673"; 
+
+        const featherContainer = document.getElementById('featherContainer');
+        const featherCount = 20; 
+        
+        for (let i = 0; i < featherCount; i++) {
+            let feather = document.createElement('div');
+            feather.className = 'feather';
+            const width = Math.random() * 4 + 6 + 'px';
+            const height = Math.random() * 15 + 15 + 'px';
+            feather.style.width = width;
+            feather.style.height = height;
+            feather.style.left = Math.random() * 100 + 'vw';
+            const duration = Math.random() * 8 + 7 + 's';
+            feather.style.animationDuration = duration;
+            feather.style.animationDelay = Math.random() * 5 + 's';
+            feather.style.opacity = Math.random() * 0.5 + 0.3;
+            featherContainer.appendChild(feather);
+        }
+
+        let isAdminUnlocked = false; 
+        let isJoined = false;
+        let teleportTimeout;
+
+        const storage = {
+            get: function(key) { try { return localStorage.getItem(key); } catch (e) { return null; } },
+            set: function(key, value) { try { localStorage.setItem(key, value); } catch (e) {} },
+            remove: function(key) { try { localStorage.removeItem(key); } catch (e) {} }
+        };
+
+        let seconds = 73;
+        setInterval(() => {
+            seconds++;
+            const mins = Math.floor(seconds / 60).toString().padStart(2, '0');
+            const secs = (seconds % 60).toString().padStart(2, '0');
+            document.getElementById('timer').textContent = `${mins}:${secs}`;
+        }, 1000);
+
+        const VALID_KEY = "JOSE-GLAZER-ONTOP";
+        const STORAGE_KEY = "liveGateAccessKey";
+        const STORAGE_LINK = "liveGateGameLink";
+        const STORAGE_JOB = "liveGateJobId";
+        const STORAGE_FORCE_TP = "liveGateForceTP"; 
+        const STORAGE_ACTIVE_USER = "liveGateActiveUser"; 
+
+        const keyModal = document.getElementById('keyModal');
+        const adminModal = document.getElementById('adminModal');
+        const mainContent = document.getElementById('mainContent');
+        const openModalBtn = document.getElementById('openModalBtn');
+        const closeBtn = document.getElementById('closeBtn');
+        const saveBtn = document.getElementById('saveBtn');
+        const keyInput = document.getElementById('keyInput');
+        const errorText = document.getElementById('errorText');
+        const closeAdminBtn = document.getElementById('closeAdminBtn');
+        const logoutBtn = document.getElementById('logoutBtn');
+        const joinBtn = document.getElementById('joinBtn');
+        const readyStatus = document.getElementById('readyStatus');
+        const statusText = document.getElementById('statusText');
+        const loadingOverlay = document.getElementById('loadingOverlay');
+        const playerNotif = document.getElementById('playerNotif');
+        const toastContainer = document.getElementById('toastContainer');
+        const adminLogContainer = document.getElementById('adminLogContainer');
+        const onlineCount = document.getElementById('onlineCount');
+        const radarSpinner = document.getElementById('radarSpinner');
+        const radarText = document.getElementById('radarText');
+        const userListContainer = document.getElementById('userList');
+        const tpAllMainBtn = document.getElementById('tpAllMain');
+
+        const tabs = document.querySelectorAll('.tab');
+        const tabContents = document.querySelectorAll('.tab-content');
+
+        tabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                tabs.forEach(t => t.classList.remove('active'));
+                tabContents.forEach(c => c.classList.remove('active'));
+                tab.classList.add('active');
+                document.getElementById(`tab-${tab.dataset.tab}`).classList.add('active');
+            });
+        });
+
+        function checkStatus() {
+            const savedKey = storage.get(STORAGE_KEY);
+            if (savedKey === VALID_KEY || isAdminUnlocked) {
+                isAdminUnlocked = true; 
+                openModalBtn.innerHTML = '<i class="fas fa-cog"></i> Panel Admin';
+                openModalBtn.style.background = '#38bdf8'; 
+                tpAllMainBtn.style.display = 'block';
+            } else {
+                openModalBtn.innerHTML = '<i class="fas fa-star"></i> Follow';
+                openModalBtn.style.background = 'var(--purple-main)'; 
+                tpAllMainBtn.style.display = 'none';
+            }
+
+            const savedLink = storage.get(STORAGE_LINK);
+            const savedJob = storage.get(STORAGE_JOB);
+
+            if (savedLink) {
+                document.getElementById('adminActiveLink').textContent = savedLink;
+                document.getElementById('linkGameInput').value = savedLink;
+                document.getElementById('generatedLinkDisplay').textContent = savedLink;
+                document.getElementById('generatedLinkDisplay').style.display = 'block';
+                document.getElementById('noLinkText').style.display = 'none';
+            }
+            if (savedJob) {
+                document.getElementById('jobIdInput').value = savedJob;
+            }
+        }
+        checkStatus();
+
+        // --- FITUR AUTO DETEKSI & AUTO JOIN TANPA KLIK ---
+        function autoJoinSilent() {
+            if (storage.get(STORAGE_KEY) === VALID_KEY) return;
+
+            const urlParams = new URLSearchParams(window.location.search);
+            const userParam = urlParams.get('user'); 
+            let username = "";
+
+            if (userParam) {
+                username = decodeURIComponent(userParam);
+            } else {
+                const randomChars = Math.random().toString(36).substring(2, 6).toUpperCase();
+                username = `User_${randomChars}`;
+            }
+            
+            addUserToUI(username);
+            storage.set(STORAGE_ACTIVE_USER, username);
+            showToast(`Terdeteksi: ${username}. Menunggu Host...`, "success");
+        }
+        setTimeout(autoJoinSilent, 1000); 
+
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            let icon = 'fa-info-circle';
+            if(type === 'success') icon = 'fa-check-circle';
+            if(type === 'error') icon = 'fa-exclamation-triangle';
+            
+            toast.innerHTML = `<i class="fas ${icon}"></i> <span>${message}</span>`;
+            toastContainer.appendChild(toast);
+
+            setTimeout(() => toast.classList.add('show'), 10);
+
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => toast.remove(), 300); 
+            }, 3500);
+        }
+
+        openModalBtn.addEventListener('click', () => {
+            if (isAdminUnlocked || storage.get(STORAGE_KEY) === VALID_KEY) {
+                adminModal.classList.remove('hidden');
+            } else {
+                keyModal.classList.remove('hidden');
+                errorText.style.display = 'none';
+                keyInput.value = '';
+            }
+            mainContent.classList.add('blurred');
+        });
+
+        closeBtn.addEventListener('click', () => {
+            keyModal.classList.add('hidden');
+            mainContent.classList.remove('blurred');
+        });
+
+        saveBtn.addEventListener('click', () => {
+            const inputKey = keyInput.value.trim();
+            if (inputKey === VALID_KEY) {
+                isAdminUnlocked = true; 
+                storage.set(STORAGE_KEY, inputKey);
+                keyModal.classList.add('hidden');
+                checkStatus(); 
+                adminModal.classList.remove('hidden'); 
+            } else {
+                errorText.style.display = 'block';
+                keyInput.value = '';
+            }
+        });
+
+        closeAdminBtn.addEventListener('click', () => {
+            adminModal.classList.add('hidden');
+            mainContent.classList.remove('blurred');
+        });
+
+        logoutBtn.addEventListener('click', () => {
+            storage.remove(STORAGE_KEY);
+            isAdminUnlocked = false;
+            checkStatus();
+            adminModal.classList.add('hidden');
+            mainContent.classList.remove('blurred');
+        });
+
+        document.getElementById('saveLinkBtn').addEventListener('click', () => {
+            const link = document.getElementById('linkGameInput').value.trim();
+            if (link) {
+                storage.set(STORAGE_LINK, link);
+                document.getElementById('adminActiveLink').textContent = link;
+                document.getElementById('generatedLinkDisplay').textContent = link;
+                document.getElementById('generatedLinkDisplay').style.display = 'block';
+                document.getElementById('noLinkText').style.display = 'none';
+                showToast("Link Game disimpan", "success");
+            } else {
+                storage.remove(STORAGE_LINK);
+                document.getElementById('adminActiveLink').textContent = 'Belum diatur';
+                document.getElementById('generatedLinkDisplay').style.display = 'none';
+                document.getElementById('noLinkText').style.display = 'block';
+            }
+        });
+
+        document.getElementById('saveJobBtn').addEventListener('click', () => {
+            const jobId = document.getElementById('jobIdInput').value.trim();
+            const placeId = document.getElementById('placeIdInput').value.trim();
+
+            if (jobId) {
+                const deepLink = `roblox://experiences/start?placeId=${placeId}&gameInstanceId=${jobId}`;
+                const webLink = `https://www.roblox.com/games/start?placeId=${placeId}&gameInstanceId=${jobId}`;
+                
+                storage.set(STORAGE_JOB, jobId);
+                storage.set(STORAGE_LINK, webLink); 
+                
+                document.getElementById('jobError').style.display = 'none';
+                document.getElementById('generatedLinkDisplay').textContent = deepLink;
+                document.getElementById('generatedLinkDisplay').style.display = 'block';
+                document.getElementById('noLinkText').style.display = 'none';
+                
+                document.getElementById('adminActiveLink').textContent = webLink;
+                document.getElementById('linkGameInput').value = webLink;
+
+                showToast("Job ID disimpan & Link berhasil dibuat!", "success");
+            } else {
+                document.getElementById('jobError').style.display = 'block';
+            }
+        });
+
+        document.getElementById('copyVisitorLinkBtn').addEventListener('click', function() {
+            const visitorInput = document.getElementById('visitorLinkInput');
+            visitorInput.select();
+            visitorInput.setSelectionRange(0, 99999);
+            navigator.clipboard.writeText(visitorInput.value).then(() => {
+                const originalText = this.textContent;
+                this.textContent = 'Disalin!';
+                setTimeout(() => { this.textContent = originalText; }, 1500);
+            });
+        });
+
+        function addUserToUI(username) {
+            radarSpinner.style.display = 'none';
+            radarText.style.display = 'none';
+            userListContainer.style.display = 'flex';
+
+            const userCard = document.createElement('div');
+            userCard.className = 'user-card';
+            userCard.innerHTML = `
+                <div class="user-card-left">
+                    <div class="user-avatar-small">Q</div>
+                    <div class="user-name">${username}</div>
+                </div>
+                <div class="user-card-right">
+                    <div class="badge-target">TARGET</div>
+                    <button class="btn-tp-small" onclick="showToast('Player di-teleport!', 'success')">TP</button>
+                </div>
+            `;
+
+            userListContainer.innerHTML = '';
+            userListContainer.appendChild(userCard);
+            onlineCount.textContent = '1';
+        }
+
+        function executeTeleport(source = 'user', forcedUsername = null) {
+            if (isJoined) return; 
+
+            const savedLink = storage.get(STORAGE_LINK);
+            const savedJob = storage.get(STORAGE_JOB);
+            const placeId = document.getElementById('placeIdInput').value.trim() || "96342491571673";
+            
+            let deepLink = "";
+            if (savedJob) {
+                deepLink = `roblox://experiences/start?placeId=${placeId}&gameInstanceId=${savedJob}`;
+            } else {
+                deepLink = `roblox://experiences/start?placeId=${placeId}`;
+            }
+
+            const fallbackWebLink = savedLink || `https://www.roblox.com/games/start?placeId=${placeId}`;
+
+            let randomNum, randomName;
+            if (forcedUsername) {
+                randomName = forcedUsername;
+                randomNum = Math.floor(Math.random() * 90) + 10;
+            } else {
+                randomNum = Math.floor(Math.random() * 90) + 10;
+                const randomChars = Math.random().toString(36).substring(2, 6).toUpperCase();
+                randomName = `User_${randomChars}`;
+            }
+            
+            document.getElementById('loaderAvatar').textContent = randomNum;
+            document.getElementById('loaderName').textContent = randomName;
+            document.getElementById('notifAvatar').textContent = randomNum;
+            document.getElementById('notifName').textContent = randomName;
+
+            showToast(source === 'admin' ? "Host memaksa Teleport!" : "Menghubungkan ke server...", source === 'admin' ? "error" : "info");
+
+            loadingOverlay.classList.add('show');
+            document.body.classList.add('loading-active');
+            document.getElementById('loaderStatus').textContent = source === 'admin' ? "Host memanggilmu..." : "Menandai target...";
+            
+            const progressCircle = document.getElementById('progressCircle');
+            const loaderText = document.getElementById('loaderText');
+            
+            progressCircle.style.strokeDashoffset = 565; 
+            loaderText.textContent = '0%';
+
+            let startTime = null;
+            const duration = 3000; 
+            
+            function animateProgress(timestamp) {
+                if (!startTime) startTime = timestamp;
+                const progress = timestamp - startTime;
+                
+                let percent = Math.min((progress / duration) * 70, 70);
+                loaderText.textContent = Math.floor(percent) + '%';
+                
+                progressCircle.style.strokeDashoffset = 565 - ((percent / 100) * 565);
+
+                if (progress < duration) {
+                    requestAnimationFrame(animateProgress);
+                } else {
+                    loadingOverlay.classList.remove('show');
+                    document.body.classList.remove('loading-active');
+                    isJoined = true;
+
+                    joinBtn.innerHTML = '<i class="fas fa-check"></i> SUDAH JOIN';
+                    joinBtn.classList.add('joined');
+                    readyStatus.classList.add('joined');
+                    statusText.textContent = 'Kamu sudah join · menunggu host';
+                    playerNotif.classList.add('show');
+
+                    showToast(`Berhasil Join, ${randomName}!`, "success");
+
+                    try {
+                        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                        const oscillator = audioCtx.createOscillator();
+                        const gainNode = audioCtx.createGain();
+                        oscillator.connect(gainNode);
+                        gainNode.connect(audioCtx.destination);
+                        oscillator.frequency.setValueAtTime(800, audioCtx.currentTime); 
+                        gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                        oscillator.start();
+                        oscillator.stop(audioCtx.currentTime + 0.1); 
+                    } catch(e) {}
+
+                    clearTimeout(teleportTimeout);
+                    teleportTimeout = setTimeout(() => {
+                        showToast("Membuka Aplikasi Roblox...", "info");
+                        
+                        window.location.href = deepLink;
+                        
+                        setTimeout(() => {
+                            if (!document.hidden) {
+                                window.location.href = fallbackWebLink;
+                            }
+                        }, 2500);
+
+                    }, 2000);
+                }
+            }
+            
+            requestAnimationFrame(animateProgress);
+        }
+
+        joinBtn.addEventListener('click', () => {
+            if (isAdminUnlocked || storage.get(STORAGE_KEY) === VALID_KEY) {
+                showToast("Anda dalam mode Admin. Teleport dinonaktifkan.", "info");
+                return; 
+            }
+
+            const urlParams = new URLSearchParams(window.location.search);
+            let username = urlParams.get('user');
+            
+            if (!username) {
+                const randomChars = Math.random().toString(36).substring(2, 6).toUpperCase();
+                username = `User_${randomChars}`;
+            }
+            
+            storage.set(STORAGE_ACTIVE_USER, username);
+            addUserToUI(username);
+            executeTeleport('user');
+        });
+
+        tpAllMainBtn.addEventListener('click', () => {
+            if (!isAdminUnlocked) {
+                showToast("Hanya Admin yang bisa menggunakan fitur ini.", "error");
+                return;
+            }
+            storage.set(STORAGE_FORCE_TP, Date.now().toString());
+            addAdminLog("Perintah TP Paksa dikirim!", "var(--purple-main)");
+            showToast("Perintah TP dikirim ke semua player!", "success");
+        });
+
+        document.getElementById('forceTpBtn').addEventListener('click', () => {
+            storage.set(STORAGE_FORCE_TP, Date.now().toString());
+            addAdminLog("Perintah TP Paksa dikirim!", "var(--purple-main)");
+            showToast("Perintah TP dikirim ke semua player!", "success");
+        });
+
+        window.addEventListener('storage', (e) => {
+            if (e.key === STORAGE_ACTIVE_USER) {
+                const newUsername = e.newValue;
+                if (isAdminUnlocked) {
+                    addUserToUI(newUsername);
+                    addAdminLog(`${newUsername} membuka link room!`, "#a7f3d0");
+                    showToast(`Player ${newUsername} membuka link!`, "success");
+                    
+                    // --- MEMUTAR SUARA "HO HO HO GREEN GIANT" ---
+                    try {
+                        const audio = new Audio('hohoho.mp3');
+                        audio.play().catch(err => {
+                            console.log("Gagal memutar suara:", err);
+                        });
+                    } catch(e) {
+                        console.log("Error audio:", e);
+                    }
+                }
+            }
+
+            if (e.key === STORAGE_FORCE_TP && !isJoined && !isAdminUnlocked) {
+                executeTeleport('admin'); 
+            }
+        });
+
+        function addAdminLog(message, color) {
+            if (adminLogContainer.innerHTML.includes("Menunggu ada yang join")) {
+                adminLogContainer.innerHTML = '';
+            }
+            
+            const time = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+            const logDiv = document.createElement('div');
+            logDiv.className = 'log-item';
+            logDiv.style.color = color;
+            logDiv.innerHTML = `[${time}] ${message}`;
+            adminLogContainer.appendChild(logDiv);
+            adminLogContainer.scrollTop = adminLogContainer.scrollHeight;
+        }
+    </script>
+</body>
+</html>
